@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>炎色反応 AR</title>
+<style>
+  :root { --ink:#111; --paper:#fff; --accent:#c2410c; }
+  html,body { margin:0; height:100%; background:#000; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  #ar { position:fixed; inset:0; }
+  #start { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:var(--paper); color:var(--ink); padding:24px; text-align:center; z-index:10; }
+  #start h1 { font-size:22px; margin:0; }
+  #start p { margin:0; line-height:1.7; font-size:15px; }
+  button { font:inherit; font-size:17px; font-weight:700; padding:14px 28px; border:0; border-radius:999px; background:var(--ink); color:#fff; }
+  #hint { position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(0,0,0,.65); color:#fff; padding:8px 14px; border-radius:999px; font-size:13px; z-index:5; white-space:nowrap; }
+  #credit { position:fixed; right:8px; top:calc(8px + env(safe-area-inset-top)); color:#fff; font-size:10px; background:rgba(0,0,0,.5); padding:4px 8px; border-radius:6px; z-index:5; }
+  #credit a { color:#fff; }
+  .mindar-ui-overlay { z-index:4 !important; }
+  #fallback { display:none; position:fixed; inset:0; background:#000; z-index:20; align-items:center; justify-content:center; flex-direction:column; gap:12px; }
+  #fallback img { max-width:100%; }
+  #fallback button { background:#fff; color:#000; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three/three.module.js",
+  "three/addons/": "./lib/three/addons/",
+  "mindar-image-three": "./lib/mindar/mindar-image-three.prod.js"
+}}
+</script>
+</head>
+<body>
+<div id="start">
+  <h1>炎色反応 AR</h1>
+  <p>プリントの白黒写真にカメラを向けると<br>本当の炎の色が重なって表示されます。</p>
+  <button id="go">カメラを起動</button>
+  <p style="font-size:12px;color:#555">カメラの許可を求められたら「許可」を押してください。</p>
+  <a href="#" id="showimg" style="font-size:13px;color:#555">カメラを使わずにカラー写真だけ見る</a>
+</div>
+<div id="ar"></div>
+<div id="hint">白黒写真の全体が画面に入るように映してください</div>
+<div id="credit">Photo: Hegelrast / <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>（一部切り抜き）</div>
+<div id="fallback"><img src="color.jpg" alt="炎色反応のカラー写真"><button id="close">閉じる</button></div>
+<script type="module">
+import * as THREE from "three";
+import { MindARThree } from "mindar-image-three";
+const $ = (id) => document.getElementById(id);
+$("showimg").onclick = (e) => { e.preventDefault(); $("fallback").style.display = "flex"; };
+$("close").onclick = () => { $("fallback").style.display = "none"; };
+$("go").onclick = async () => {
+  $("start").style.display = "none";
+  const mindar = new MindARThree({ container: $("ar"), imageTargetSrc: "target.mind", filterMinCF: 0.0001, filterBeta: 0.001 });
+  const { renderer, scene, camera } = mindar;
+  const tex = await new THREE.TextureLoader().loadAsync("color.jpg");
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 950 / 1920), new THREE.MeshBasicMaterial({ map: tex }));
+  const anchor = mindar.addAnchor(0);
+  anchor.group.add(plane);
+  anchor.onTargetFound = () => { $("hint").textContent = "色が付きました！"; };
+  anchor.onTargetLost = () => { $("hint").textContent = "白黒写真の全体が画面に入るように映してください"; };
+  try { await mindar.start(); } catch (e) { alert("カメラを起動できませんでした：" + e.message); $("start").style.display = "flex"; return; }
+  renderer.setAnimationLoop(() => renderer.render(scene, camera));
+};
+</script>
+</body>
+</html>
