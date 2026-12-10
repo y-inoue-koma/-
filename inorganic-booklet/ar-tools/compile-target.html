@@ -1,0 +1,12 @@
+<!doctype html><html><body><script type="module">
+// MindAR の画像ターゲット(.mind)をブラウザ内でコンパイルする。compile-target.js から使う。
+import { Compiler } from "./node_modules/mind-ar/dist/mindar-image.prod.js";
+window.run = async (src) => {
+  const img = new Image(); img.src = src; await img.decode();
+  const c = new Compiler(); await c.compileImageTargets([img], () => {});
+  const u = new Uint8Array(await c.exportData()); let s = "";
+  for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192));
+  return btoa(s);
+};
+window.ready = true;
+</script></body></html>
