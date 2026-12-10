@@ -59,6 +59,22 @@ $("go").onclick = async () => {
   anchor.onTargetLost = () => { $("hint").textContent = "白黒写真の全体が画面に入るように映してください"; };
   try { await mindar.start(); } catch (e) { alert("カメラを起動できませんでした：" + e.message); $("start").style.display = "flex"; return; }
   renderer.setAnimationLoop(() => renderer.render(scene, camera));
+
+  // 画面の向きが変わったら、カメラの縦横が入れ替わるのでARを再起動して計算し直す
+  let landscape = innerWidth > innerHeight, busy = false, timer = null;
+  const restart = async () => {
+    const now = innerWidth > innerHeight;
+    if (now === landscape || busy) return;
+    landscape = now; busy = true;
+    $("hint").textContent = "向きに合わせて調整中…";
+    anchor.visible = false; anchor.group.visible = false;  // 見つけ直したときに「色が付きました」を出すため
+    try { mindar.stop(); await mindar.start(); } catch (e) { console.log(e); }
+    busy = false;
+    if ((innerWidth > innerHeight) !== landscape) restart();
+  };
+  const onTurn = () => { clearTimeout(timer); timer = setTimeout(restart, 600); };
+  addEventListener("resize", onTurn);
+  if (screen.orientation) screen.orientation.addEventListener("change", onTurn);
 };
 </script>
 </body>
