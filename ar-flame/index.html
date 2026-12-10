@@ -38,7 +38,7 @@
 </div>
 <div id="ar"></div>
 <div id="hint">白黒写真の全体が画面に入るように映してください</div>
-<div id="credit">Photo: Hegelrast / <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>（一部切り抜き）</div>
+<div id="credit">Photo: Hegelrast / <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</a>（切り抜き・並べ替え）</div>
 <div id="fallback"><img src="color.jpg" alt="炎色反応のカラー写真"><button id="close">閉じる</button></div>
 <script type="module">
 import * as THREE from "three";
@@ -52,7 +52,7 @@ $("go").onclick = async () => {
   const { renderer, scene, camera } = mindar;
   const tex = await new THREE.TextureLoader().loadAsync("color.jpg");
   tex.colorSpace = THREE.SRGBColorSpace;
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 950 / 1920), new THREE.MeshBasicMaterial({ map: tex }));
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 920 / 1270), new THREE.MeshBasicMaterial({ map: tex }));
   const anchor = mindar.addAnchor(0);
   anchor.group.add(plane);
   anchor.onTargetFound = () => { $("hint").textContent = "色が付きました！"; };
